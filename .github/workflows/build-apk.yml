@@ -1,0 +1,31 @@
+name: Build Android APK
+on:
+  push:
+    branches: [ "main", "master" ]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Auto Unzip ZIP Proyek
+        run: |
+          Z=$(find . -maxdepth 2 -name "*.zip" | head -n 1)
+          if [ -n "$Z" ]; then unzip -o "$Z" -d .; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build Debug APK
+        run: |
+          GW=$(find . -maxdepth 3 -name "gradlew" | head -n 1)
+          if [ -n "$GW" ]; then
+            chmod +x "$GW"
+            cd "$(dirname "$GW")" && ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: "**/build/outputs/apk/debug/*.apk"
